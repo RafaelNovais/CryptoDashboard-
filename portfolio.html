@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto Portfolio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #8b949e;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .live-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      font-size: 0.75rem;
+      color: #484f58;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3fb950;
+      animation: pulse 2s infinite;
+    }
+
+    .live-dot.error   { background: #f85149; animation: none; }
+    .live-dot.loading { background: #e3b341; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    .legend {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #8b949e;
+    }
+
+    .dot        { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-green  { background: #2ea043; }
+    .dot-yellow { background: #d29922; }
+    .dot-red    { background: #da3633; }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    thead tr { border-bottom: 1px solid #30363d; }
+
+    th {
+      padding: 10px 14px;
+      text-align: right;
+      color: #8b949e;
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    th:first-child { text-align: left; }
+    th:last-child  { text-align: center; }
+
+    tbody tr {
+      border-bottom: 1px solid #21262d;
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover { background: #161b22; }
+
+    td {
+      padding: 12px 14px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    td:first-child { text-align: left; }
+    td:last-child  { text-align: center; }
+
+    .asset-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      letter-spacing: 0.03em;
+    }
+
+    .pct { color: #8b949e; font-size: 0.82rem; }
+
+    .price-cell {
+      font-weight: 700;
+      font-size: 0.95rem;
+      border-radius: 6px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 90px;
+      justify-content: flex-end;
+      transition: background 0.4s, color 0.4s, border-color 0.4s;
+    }
+
+    .change-pct {
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .green  { background: rgba(46, 160, 67, 0.15);  color: #3fb950; border: 1px solid rgba(46,160,67,0.3); }
+    .yellow { background: rgba(210, 153, 34, 0.15); color: #e3b341; border: 1px solid rgba(210,153,34,0.3); }
+    .red    { background: rgba(218, 54, 51, 0.15);  color: #f85149; border: 1px solid rgba(218,54,51,0.3); }
+    .neutral{ background: rgba(139,148,158,0.1);    color: #8b949e; border: 1px solid rgba(139,148,158,0.2); }
+
+    .loading-cell {
+      background: rgba(139,148,158,0.07);
+      color: #484f58;
+      border: 1px solid #21262d;
+      animation: shimmer 1.4s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0%   { opacity: 0.4; }
+      50%  { opacity: 1; }
+      100% { opacity: 0.4; }
+    }
+
+    .dca { color: #8b949e; font-size: 0.82rem; }
+
+    /* Status badge */
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .status-venda  { background: rgba(248, 81, 73, 0.15);  color: #f85149; border: 1px solid rgba(248,81,73,0.35); }
+    .status-hold   { background: rgba(56, 139, 253, 0.15); color: #58a6ff; border: 1px solid rgba(56,139,253,0.35); }
+    .status-compra { background: rgba(46, 160, 67, 0.15);  color: #3fb950; border: 1px solid rgba(46,160,67,0.35); }
+    .status-empty  { color: #484f58; font-size: 0.75rem; }
+
+    .status-bar {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-green  { background: rgba(46,160,67,0.2);  color: #3fb950; }
+    .badge-yellow { background: rgba(210,153,34,0.2); color: #e3b341; }
+    .badge-red    { background: rgba(218,54,51,0.2);  color: #f85149; }
+
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.72rem;
+      color: #484f58;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Crypto Portfolio</h1>
+
+  <div class="live-bar">
+    <div id="live-dot" class="live-dot loading"></div>
+    <span id="live-status">Carregando preços ao vivo…</span>
+  </div>
+
+  <div id="summary" class="status-bar"></div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="dot dot-green"></div> Acima do Pullback</div>
+    <div class="legend-item"><div class="dot dot-yellow"></div> Entre Pullback e Compra</div>
+    <div class="legend-item"><div class="dot dot-red"></div> Abaixo da Compra</div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="portfolio-table">
+      <thead>
+        <tr>
+          <th>Ativo</th>
+          <th>%</th>
+          <th>Preço</th>
+          <th>24h</th>
+          <th>7D</th>
+          <th>30D</th>
+          <th>Pullback</th>
+          <th>Compra</th>
+          <th>Venda</th>
+          <th>DCA</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="footer">Fonte: CoinGecko · atualiza a cada 60s</div>
+
+  <script>
+    const assets = [
+      { ativo: 'BTC',       pct: '65%',  cgId: 'bitcoin',                 pullback: 72000, comprao: 58000, venda: null, dca: '1x Semana' },
+      { ativo: 'ETH',       pct: '10%',  cgId: 'ethereum',                pullback: 1800,  comprao: 1350,  venda: null, dca: '-5%' },
+      { ativo: 'SOL',       pct: '5%',   cgId: 'solana',                  pullback: 78,    comprao: 65,    venda: null, dca: '-5%' },
+      { ativo: 'ONDO',      pct: '2,5%', cgId: 'ondo-finance',            pullback: 0.2,   comprao: 0.1,   venda: null, dca: '-5%' },
+      { ativo: 'AAVE',      pct: '2,5%', cgId: 'aave',                    pullback: 77,    comprao: 66,    venda: null, dca: '-5%' },
+      { ativo: 'LINK',      pct: '2,5%', cgId: 'chainlink',               pullback: 7,     comprao: 6,     venda: null, dca: '-10%' },
+      { ativo: 'AVAX',      pct: '2,5%', cgId: 'avalanche-2',             pullback: 7,     comprao: 6,     venda: null, dca: '-5%' },
+      { ativo: 'VIRTUAL',   pct: '2,5%', cgId: 'virtual-protocol',        pullback: 0.4,   comprao: 0.3,   venda: null, dca: '-10%' },
+      { ativo: 'NEAR',      pct: '2,5%', cgId: 'near',                    pullback: 1.1,   comprao: 0.8,   venda: null, dca: '1x Semana' },
+      { ativo: 'SUI',       pct: '2,5%', cgId: 'sui',                     pullback: 0.9,   comprao: 0.8,   venda: null, dca: '-10%' },
+      { ativo: 'ENA',       pct: '2,5%', cgId: 'ethena',                  pullback: 0.07,  comprao: 0.05,  venda: null, dca: '-5%' },
+      { ativo: 'XRP',       pct: null,   cgId: 'ripple',                  pullback: null,  comprao: null,  venda: null, dca: '—' },
+      { ativo: 'Hyper',     pct: null,   cgId: 'hyperliquid',             pullback: null,  comprao: null,  venda: null, dca: '—' },
+      { ativo: 'LDO',       pct: null,   cgId: 'lido-dao',                pullback: null,  comprao: null,  venda: null, dca: '—' },
+      { ativo: 'Jupiter',   pct: null,   cgId: 'jupiter-exchange-solana', pullback: null,  comprao: null,  venda: null, dca: '—' },
+      { ativo: 'KSA',       pct: null,   cgId: null,                      pullback: null,  comprao: null,  venda: null, dca: '—' },
+      { ativo: 'USDC/USDT', pct: '30%',  cgId: null,                      pullback: null,  comprao: null,  venda: null, dca: '—' },
+    ];
+
+    const REFRESH_MS = 60_000;
+    const CG_URL = 'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&price_change_percentage=7d,30d&ids=';
+
+    // Price zone colour (for Preço cell)
+    function classify(preco, pullback, comprao) {
+      if (preco == null || pullback == null) return 'neutral';
+      if (preco > pullback)  return 'green';
+      if (preco >= comprao)  return 'yellow';
+      return 'red';
+    }
+
+    // Status label logic
+    // - Venda  : price >= venda (sell target hit)
+    // - Hold   : pullback <= price < venda (holding zone)
+    // - Compra : price < pullback (accumulation zone)
+    function getStatus(preco, pullback, comprao, venda) {
+      if (preco == null || pullback == null) return null;
+      if (venda != null && preco >= venda)   return { label: 'Venda',  cls: 'status-venda' };
+      if (preco >= pullback)                 return { label: 'Hold',   cls: 'status-hold' };
+      if (comprao != null && preco >= comprao) return { label: 'Compra', cls: 'status-compra' };
+      return { label: 'Compra', cls: 'status-compra' };
+    }
+
+    function fmt(n) {
+      if (n == null) return '—';
+      if (n >= 1000) return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (n < 0.01)  return n.toFixed(4);
+      if (n < 1)     return n.toFixed(3);
+      return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtChange(c) {
+      if (c == null) return '—';
+      const sign = c >= 0 ? '+' : '';
+      return `${sign}${c.toFixed(2)}%`;
+    }
+
+    const tbody = document.querySelector('#portfolio-table tbody');
+    const rows  = {};
+
+    assets.forEach((a, i) => {
+      const tr = document.createElement('tr');
+      tr.dataset.index = i;
+
+      tr.innerHTML = `
+        <td><span class="asset-name">${a.ativo}</span></td>
+        <td><span class="pct">${a.pct ?? '—'}</span></td>
+        <td><span id="price-${i}"    class="price-cell ${a.cgId ? 'loading-cell' : 'neutral'}">${a.cgId ? '…' : '—'}</span></td>
+        <td><span id="change-${i}"   class="change-pct" style="color:#484f58">—</span></td>
+        <td><span id="change7-${i}"  class="change-pct" style="color:#484f58">—</span></td>
+        <td><span id="change30-${i}" class="change-pct" style="color:#484f58">—</span></td>
+        <td>${fmt(a.pullback)}</td>
+        <td>${fmt(a.comprao)}</td>
+        <td>${fmt(a.venda)}</td>
+        <td><span class="dca">${a.dca}</span></td>
+        <td><span id="status-${i}" class="status-empty">—</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    assets.forEach((_, i) => {
+      rows[i] = {
+        priceEl:    document.getElementById(`price-${i}`),
+        changeEl:   document.getElementById(`change-${i}`),
+        change7El:  document.getElementById(`change7-${i}`),
+        change30El: document.getElementById(`change30-${i}`),
+        statusEl:   document.getElementById(`status-${i}`),
+      };
+    });
+
+    const liveDot    = document.getElementById('live-dot');
+    const liveStatus = document.getElementById('live-status');
+    const summaryEl  = document.getElementById('summary');
+
+    function updateSummary(counts) {
+      summaryEl.innerHTML = '';
+      const labels = { green: 'Acima do pullback', yellow: 'Zona de acumulação', red: 'Abaixo da compra' };
+      ['green', 'yellow', 'red'].forEach(c => {
+        if (counts[c] > 0) {
+          const b = document.createElement('span');
+          b.className   = `badge badge-${c}`;
+          b.textContent = `${counts[c]} ${labels[c]}`;
+          summaryEl.appendChild(b);
+        }
+      });
+    }
+
+    const setChange = (el, val) => {
+      if (!el) return;
+      el.textContent = fmtChange(val);
+      el.style.color = (val == null || val >= 0) ? '#3fb950' : '#f85149';
+    };
+
+    async function fetchPrices() {
+      liveDot.className      = 'live-dot loading';
+      liveStatus.textContent = 'Atualizando…';
+
+      const ids = assets.map(a => a.cgId).filter(Boolean).join(',');
+      let data;
+      try {
+        const res = await fetch(CG_URL + ids);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        data = await res.json();
+      } catch {
+        liveDot.className      = 'live-dot error';
+        liveStatus.textContent = 'Erro ao buscar preços — tentando novamente em 60s';
+        return;
+      }
+
+      const byId   = Object.fromEntries(data.map(e => [e.id, e]));
+      const counts = { green: 0, yellow: 0, red: 0 };
+
+      assets.forEach((a, i) => {
+        if (!a.cgId) return;
+        const entry = byId[a.cgId];
+        if (!entry) return;
+
+        const preco = entry.current_price;
+        const cls   = classify(preco, a.pullback, a.comprao);
+        if (cls !== 'neutral') counts[cls]++;
+
+        rows[i].priceEl.className   = `price-cell ${cls}`;
+        rows[i].priceEl.textContent = fmt(preco);
+
+        setChange(rows[i].changeEl,   entry.price_change_percentage_24h);
+        setChange(rows[i].change7El,  entry.price_change_percentage_7d_in_currency);
+        setChange(rows[i].change30El, entry.price_change_percentage_30d_in_currency);
+
+        const status = getStatus(preco, a.pullback, a.comprao, a.venda);
+        if (status) {
+          rows[i].statusEl.className   = `status-badge ${status.cls}`;
+          rows[i].statusEl.textContent = status.label;
+        }
+      });
+
+      updateSummary(counts);
+
+      const now          = new Date().toLocaleTimeString('pt-BR');
+      liveDot.className  = 'live-dot';
+      liveStatus.textContent = `Ao vivo · atualizado às ${now}`;
+    }
+
+    fetchPrices();
+    setInterval(fetchPrices, REFRESH_MS);
+  </script>
+</body>
+</html>
